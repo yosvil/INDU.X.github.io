@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IND·X — Ingeniería Industrial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<style>
+/* ═══════════════════════════════════════════
+   TOKENS
+═══════════════════════════════════════════ */
+:root {
+  --white: #ffffff;
+  --black: #0a0a0a;
+  --off-black: #111111;
+  --near-black: #1a1a1a;
+  --grey-dark: #2a2a2a;
+  --grey-mid: #555555;
+  --grey-light: #999999;
+  --grey-subtle: #cccccc;
+  --orange: #e85d00;
+  --orange-bright: #ff6b1a;
+  --orange-glow: rgba(232,93,0,0.15);
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.83, 0, 0.17, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: auto; font-size: 16px; }
+body { font-family: var(--font); background: var(--black); color: var(--white); overflow-x: hidden; cursor: default; }
+a { color: inherit; text-decoration: none; }
+button { font-family: var(--font); cursor: pointer; border: none; background: none; }
+img, video { display: block; max-width: 100%; }
+::selection { background: var(--orange); color: var(--white); }
+::-webkit-scrollbar { width: 2px; }
+::-webkit-scrollbar-track { background: var(--black); }
+::-webkit-scrollbar-thumb { background: var(--orange); }
+
+.page { display: none; min-height: 100vh; }
+.page.active { display: block; }
+
+/* ── CURSOR ── */
+.cursor { position: fixed; width: 8px; height: 8px; background: var(--orange); border-radius: 50%; pointer-events: none; z-index: 9999; transform: translate(-50%, -50%); }
+.cursor-ring { position: fixed; width: 36px; height: 36px; border: 1px solid rgba(255,255,255,0.25); border-radius: 50%; pointer-events: none; z-index: 9998; transform: translate(-50%, -50%); transition: width 0.35s var(--ease-out), height 0.35s var(--ease-out), border-color 0.2s; }
+@media (hover: none) { .cursor, .cursor-ring { display: none; } }
+
+/* ── LOADER ── */
+#loader { position: fixed; inset: 0; background: var(--black); z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+.loader-logo { font-size: 28px; font-weight: 800; letter-spacing: -0.04em; color: var(--white); }
+.loader-logo span { color: var(--orange); }
+.loader-bar-wrap { width: 180px; height: 1px; background: rgba(255,255,255,0.1); overflow: hidden; }
+.loader-bar { height: 100%; background: var(--orange); width: 0%; transition: width 0.05s linear; }
+.loader-pct { font-size: 11px; font-weight: 300; color: var(--grey-light); letter-spacing: 0.15em; }
+
+/* ── HEADER ── */
+#header { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; padding: 28px 48px; display: flex; align-items: center; justify-content: space-between; transition: transform 0.5s var(--ease-out), padding 0.3s ease; will-change: transform; }
+#header.scrolled { padding: 20px 48px; background: rgba(10,10,10,0.85); backdrop-filter: blur(16px); }
+#header.hidden { transform: translateY(-100%); }
+.header-logo { font-size: 20px; font-weight: 800; letter-spacing: -0.04em; cursor: pointer; z-index: 2; }
+.header-logo span { color: var(--orange); }
+.header-nav { display: flex; align-items: center; gap: 0; list-style: none; }
+.header-nav li button { padding: 8px 18px; font-size: 13px; font-weight: 400; color: rgba(255,255,255,0.7); letter-spacing: 0.01em; transition: color 0.2s; background: none; border: none; cursor: pointer; }
+.header-nav li button:hover, .header-nav li button.active { color: var(--white); }
+.header-cta { padding: 10px 22px; background: var(--orange); color: var(--white) !important; border-radius: 999px; font-size: 13px !important; font-weight: 500 !important; transition: background 0.2s, transform 0.2s !important; }
+.header-cta:hover { background: var(--orange-bright) !important; transform: scale(1.04) !important; }
+
+/* Logo universidad en header - solo imagen pequeña */
+.header-uni-logo {
+  display: flex;
+  align-items: center;
+  margin-left: 16px;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+  flex-shrink: 0;
+}
+.header-uni-logo:hover { opacity: 1; }
+.header-uni-logo img {
+  height: 36px;
+  width: 36px;
+  object-fit: contain;
+}
+
+.hamburger-btn { display: none; flex-direction: column; gap: 5px; padding: 8px; cursor: pointer; z-index: 1001; }
+.hamburger-btn span { display: block; width: 24px; height: 1.5px; background: var(--white); transition: all 0.35s var(--ease-out); transform-origin: center; }
+.hamburger-btn.open span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
+.hamburger-btn.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+.hamburger-btn.open span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
+
+#mobile-drawer { position: fixed; top: 0; right: 0; width: 100%; height: 100vh; background: var(--off-black); z-index: 999; transform: translateX(100%); transition: transform 0.6s var(--ease-out); display: flex; flex-direction: column; justify-content: center; padding: 80px 48px; gap: 8px; }
+#mobile-drawer.open { transform: translateX(0); }
+.mobile-nav-item { font-size: clamp(28px, 7vw, 52px); font-weight: 700; color: rgba(255,255,255,0.25); letter-spacing: -0.03em; cursor: pointer; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.06); transition: color 0.2s; background: none; border-top: none; border-left: none; border-right: none; text-align: left; width: 100%; font-family: var(--font); }
+.mobile-nav-item:last-child { border-bottom: none; }
+.mobile-nav-item:hover { color: var(--white); }
+.mobile-nav-item.cta-item { color: var(--orange); }
+.mobile-nav-item.cta-item:hover { color: var(--orange-bright); }
+
+/* ── HERO ── */
+.hero { position: relative; width: 100%; height: 100vh; overflow: hidden; background: var(--black); }
+.hero-video-wrap { position: absolute; inset: 0; will-change: transform, filter; }
+.hero-video-wrap video { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.hero-overlay { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.1) 40%, rgba(0,0,0,0.55) 100%); }
+.hero-content { position: absolute; bottom: 10vh; left: 7vw; max-width: 820px; z-index: 2; }
+.hero-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255,255,255,0.55); margin-bottom: 28px; }
+.hero-tag::before { content: ''; display: inline-block; width: 24px; height: 1px; background: var(--orange); }
+.hero-title { font-size: clamp(48px, 7.5vw, 108px); font-weight: 800; line-height: 0.97; letter-spacing: -0.04em; color: var(--white); margin-bottom: 36px; }
+.hero-title em { font-style: italic; font-weight: 300; color: rgba(255,255,255,0.6); }
+.hero-actions { display: flex; align-items: center; gap: 20px; }
+.btn-hero-primary { padding: 16px 36px; background: var(--orange); color: var(--white); font-size: 14px; font-weight: 600; letter-spacing: 0.01em; border-radius: 999px; transition: background 0.2s, transform 0.2s; border: none; cursor: pointer; font-family: var(--font); }
+.btn-hero-primary:hover { background: var(--orange-bright); transform: scale(1.04); }
+.btn-hero-ghost { padding: 16px 36px; color: rgba(255,255,255,0.7); font-size: 14px; font-weight: 400; border: 1px solid rgba(255,255,255,0.2); border-radius: 999px; transition: border-color 0.2s, color 0.2s; cursor: pointer; font-family: var(--font); }
+.btn-hero-ghost:hover { border-color: rgba(255,255,255,0.6); color: var(--white); }
+.hero-bottom-bar { position: absolute; bottom: 0; left: 0; right: 0; z-index: 3; display: flex; justify-content: flex-end; padding: 24px 48px; gap: 48px; }
+.hero-stat { text-align: right; }
+.hero-stat-num { font-size: 22px; font-weight: 700; letter-spacing: -0.03em; color: var(--white); }
+.hero-stat-lbl { font-size: 11px; color: rgba(255,255,255,0.45); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 2px; }
+.scroll-hint { position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.scroll-hint-line { width: 1px; height: 40px; background: rgba(255,255,255,0.2); position: relative; overflow: hidden; }
+.scroll-hint-line::after { content: ''; position: absolute; top: -100%; left: 0; width: 100%; height: 100%; background: var(--orange); animation: scroll-drop 1.8s ease-in-out infinite; }
+@keyframes scroll-drop { 0% { top: -100%; } 100% { top: 100%; } }
+
+/* ── STATEMENT ── */
+.statement-section { padding: 180px 7vw 160px; position: relative; overflow: hidden; }
+.statement-label { font-size: 11px; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--orange); display: flex; align-items: center; gap: 14px; margin-bottom: 56px; }
+.statement-label::after { content: ''; flex: 1; max-width: 60px; height: 1px; background: var(--orange); }
+.statement-text { font-size: clamp(36px, 5vw, 72px); font-weight: 700; line-height: 1.12; letter-spacing: -0.03em; max-width: 880px; }
+.statement-text .dim { color: rgba(255,255,255,0.28); }
+.statement-body { margin-top: 72px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; border-top: 1px solid rgba(255,255,255,0.08); }
+.statement-pillar { padding: 40px 0 40px 0; padding-right: 48px; border-right: 1px solid rgba(255,255,255,0.08); }
+.statement-pillar:last-child { border-right: none; padding-right: 0; padding-left: 48px; }
+.statement-pillar:nth-child(2) { padding-left: 48px; }
+.pillar-num { font-size: 11px; font-weight: 500; color: var(--orange); letter-spacing: 0.12em; margin-bottom: 20px; }
+.pillar-head { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 12px; }
+.pillar-body { font-size: 14px; color: rgba(255,255,255,0.45); line-height: 1.7; font-weight: 300; }
+
+/* ── STORY BLOCKS ── */
+.story-block { position: relative; overflow: hidden; min-height: 100vh; display: grid; align-items: center; }
+.story-block-1 { grid-template-columns: 1fr 1fr; padding: 120px 0 120px 7vw; }
+.story-block-text { z-index: 2; padding-right: 80px; }
+.story-block-text .eyebrow { font-size: 11px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--orange); margin-bottom: 32px; display: flex; align-items: center; gap: 12px; }
+.story-block-text .eyebrow::before { content: ''; width: 28px; height: 1px; background: var(--orange); }
+.story-block-title { font-size: clamp(38px, 4.5vw, 64px); font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; margin-bottom: 28px; }
+.story-block-body { font-size: 16px; color: rgba(255,255,255,0.5); line-height: 1.75; font-weight: 300; max-width: 440px; margin-bottom: 48px; }
+.story-image-right { height: 100%; min-height: 600px; position: relative; overflow: hidden; }
+.story-image-right img { width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+.story-block-2 { padding: 0; grid-template-columns: 55% 1fr; min-height: 85vh; }
+.story-image-left { height: 100%; min-height: 600px; overflow: hidden; position: relative; }
+.story-image-left img { width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+.story-block-2-text { padding: 80px 7vw 80px 64px; display: flex; flex-direction: column; justify-content: center; }
+.story-block-3 { grid-template-columns: 1fr; padding: 0; min-height: 80vh; }
+.story-block-3-inner { position: relative; overflow: hidden; height: 80vh; }
+.story-block-3-inner img { width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+.story-block-3-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: flex-end; padding: 80px; }
+.story-block-3-text .story-block-title { color: var(--white); }
+
+/* ── VIDEO SECTIONS ── */
+.video-section { position: relative; overflow: hidden; }
+.video-immersive { position: relative; width: 100%; height: 80vh; overflow: hidden; }
+.video-immersive video { width: 100%; height: 100%; object-fit: cover; }
+.video-immersive-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; padding: 0 7vw; }
+.video-caption { max-width: 600px; }
+.video-caption .eyebrow { font-size: 11px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--orange); margin-bottom: 24px; }
+.video-caption h2 { font-size: clamp(32px, 4vw, 58px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 24px; }
+.video-caption p { font-size: 16px; color: rgba(255,255,255,0.55); line-height: 1.7; font-weight: 300; }
+
+/* ── AREAS ── */
+.areas-video-section { padding: 160px 7vw; }
+.areas-header { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; margin-bottom: 80px; align-items: end; }
+.areas-title { font-size: clamp(42px, 5vw, 72px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+.areas-desc { font-size: 16px; color: rgba(255,255,255,0.45); line-height: 1.75; font-weight: 300; padding-bottom: 8px; }
+.areas-list { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid rgba(255,255,255,0.08); }
+.area-item { padding: 40px 32px 40px 0; border-right: 1px solid rgba(255,255,255,0.08); cursor: default; transition: background 0.3s; }
+.area-item:last-child { border-right: none; padding-right: 0; }
+.area-item:hover { background: rgba(255,255,255,0.02); }
+.area-num { font-size: 11px; color: var(--orange); letter-spacing: 0.1em; margin-bottom: 28px; font-weight: 500; }
+.area-icon { font-size: 28px; margin-bottom: 20px; }
+.area-name { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 12px; }
+.area-desc { font-size: 13px; color: rgba(255,255,255,0.4); line-height: 1.6; font-weight: 300; }
+.area-arrow { margin-top: 28px; font-size: 18px; color: rgba(255,255,255,0.2); transition: color 0.2s, transform 0.2s; }
+.area-item:hover .area-arrow { color: var(--orange); transform: translateX(4px); }
+
+/* ── STATS ── */
+.stats-bar { padding: 120px 7vw; border-top: 1px solid rgba(255,255,255,0.06); border-bottom: 1px solid rgba(255,255,255,0.06); display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
+.stats-item { padding: 0 48px 0 0; border-right: 1px solid rgba(255,255,255,0.06); }
+.stats-item:last-child { border-right: none; padding-right: 0; padding-left: 48px; }
+.stats-item:nth-child(2), .stats-item:nth-child(3) { padding-left: 48px; }
+.stats-num { font-size: clamp(52px, 6vw, 88px); font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--white); margin-bottom: 12px; }
+.stats-num span { color: var(--orange); }
+.stats-label { font-size: 13px; color: rgba(255,255,255,0.4); font-weight: 300; letter-spacing: 0.02em; }
+
+/* ── MARQUEE ── */
+.marquee-section { padding: 60px 0; overflow: hidden; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.marquee-track { display: flex; gap: 64px; white-space: nowrap; animation: marquee-scroll 24s linear infinite; width: max-content; }
+.marquee-section:hover .marquee-track { animation-play-state: paused; }
+.marquee-item { font-size: 13px; font-weight: 400; color: rgba(255,255,255,0.2); letter-spacing: 0.14em; text-transform: uppercase; display: flex; align-items: center; gap: 64px; }
+.marquee-item::after { content: '◆'; font-size: 8px; color: var(--orange); }
+@keyframes marquee-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* ── CONTACT ── */
+.contact-section { padding: 160px 7vw; display: grid; grid-template-columns: 1fr 1fr; gap: 120px; align-items: start; }
+.contact-left .big-label { font-size: 11px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--orange); margin-bottom: 36px; }
+.contact-left h2 { font-size: clamp(40px, 4.5vw, 64px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.08; margin-bottom: 32px; }
+.contact-left p { font-size: 16px; color: rgba(255,255,255,0.45); line-height: 1.7; font-weight: 300; margin-bottom: 56px; max-width: 420px; }
+.contact-details { display: flex; flex-direction: column; gap: 24px; }
+.contact-line { display: flex; align-items: center; gap: 16px; font-size: 14px; color: rgba(255,255,255,0.5); }
+.contact-icon-wrap { width: 36px; height: 36px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+.contact-form { padding-top: 8px; }
+.form-field { margin-bottom: 24px; }
+.form-field label { display: block; font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.35); margin-bottom: 10px; }
+.form-field input, .form-field textarea { width: 100%; background: none; border: none; border-bottom: 1px solid rgba(255,255,255,0.12); color: var(--white); font-family: var(--font); font-size: 15px; font-weight: 300; padding: 12px 0; transition: border-color 0.2s; outline: none; resize: none; }
+.form-field input:focus, .form-field textarea:focus { border-bottom-color: var(--orange); }
+.form-field textarea { min-height: 90px; }
+.form-field input::placeholder, .form-field textarea::placeholder { color: rgba(255,255,255,0.15); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.btn-submit { display: inline-flex; align-items: center; gap: 12px; padding: 16px 36px; background: var(--orange); color: var(--white); font-size: 14px; font-weight: 600; border-radius: 999px; margin-top: 16px; transition: background 0.2s, transform 0.2s; border: none; cursor: pointer; font-family: var(--font); }
+.btn-submit:hover { background: var(--orange-bright); transform: scale(1.03); }
+.btn-submit svg { transition: transform 0.2s; }
+.btn-submit:hover svg { transform: translateX(4px); }
+
+/* ── FOOTER ── */
+footer { padding: 80px 7vw 40px; border-top: 1px solid rgba(255,255,255,0.06); }
+.footer-top { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 64px; padding-bottom: 64px; border-bottom: 1px solid rgba(255,255,255,0.06); margin-bottom: 40px; }
+.footer-brand-name { font-size: 22px; font-weight: 800; letter-spacing: -0.04em; margin-bottom: 16px; }
+.footer-brand-name span { color: var(--orange); }
+.footer-tagline { font-size: 14px; color: rgba(255,255,255,0.35); line-height: 1.65; font-weight: 300; max-width: 260px; margin-bottom: 32px; }
+.footer-socials { display: flex; gap: 12px; }
+.footer-social { width: 36px; height: 36px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: rgba(255,255,255,0.4); cursor: pointer; transition: border-color 0.2s, color 0.2s; font-weight: 600; }
+.footer-social:hover { border-color: var(--orange); color: var(--orange); }
+.footer-col h5 { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.3); margin-bottom: 20px; }
+.footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.footer-col ul li button { font-size: 14px; color: rgba(255,255,255,0.45); background: none; border: none; cursor: pointer; font-family: var(--font); font-weight: 300; padding: 0; transition: color 0.2s; text-align: left; }
+.footer-col ul li button:hover { color: var(--white); }
+.footer-bottom { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: rgba(255,255,255,0.2); font-weight: 300; }
+.footer-bottom a { color: rgba(255,255,255,0.3); transition: color 0.2s; }
+.footer-bottom a:hover { color: var(--orange); }
+
+/* ── INFO BAR ── */
+.info-bar { background: rgba(255,255,255,0.03); border-bottom: 1px solid rgba(255,255,255,0.06); padding: 14px 48px; display: flex; align-items: center; justify-content: space-between; gap: 24px; font-size: 12px; color: rgba(255,255,255,0.35); flex-wrap: wrap; }
+.info-bar-items { display: flex; gap: 32px; align-items: center; }
+.info-bar-item { display: flex; align-items: center; gap: 8px; }
+.info-bar-item strong { color: rgba(255,255,255,0.6); font-weight: 500; }
+
+/* ═══════════════════════════════════════════
+   INNER PAGES
+═══════════════════════════════════════════ */
+.inner-hero { padding: 180px 7vw 80px; position: relative; overflow: hidden; }
+.inner-hero::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 1px; background: rgba(255,255,255,0.07); }
+.inner-eyebrow { font-size: 11px; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--orange); margin-bottom: 28px; display: flex; align-items: center; gap: 12px; }
+.inner-eyebrow::before { content: ''; width: 24px; height: 1px; background: var(--orange); }
+.inner-title { font-size: clamp(48px, 6vw, 88px); font-weight: 800; letter-spacing: -0.04em; line-height: 1.0; max-width: 900px; margin-bottom: 28px; }
+.inner-subtitle { font-size: 17px; color: rgba(255,255,255,0.4); font-weight: 300; max-width: 520px; line-height: 1.7; }
+.inner-content { padding: 80px 7vw 120px; }
+
+.toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 40px; flex-wrap: wrap; gap: 16px; }
+.toolbar-left { font-size: 13px; color: rgba(255,255,255,0.35); font-weight: 300; }
+.toolbar-left strong { color: rgba(255,255,255,0.7); font-weight: 500; }
+.btn-publish { display: inline-flex; align-items: center; gap: 8px; padding: 12px 28px; background: var(--orange); color: var(--white); font-size: 13px; font-weight: 600; border-radius: 999px; transition: background 0.2s, transform 0.2s; border: none; cursor: pointer; font-family: var(--font); }
+.btn-publish:hover { background: var(--orange-bright); transform: scale(1.03); }
+
+.filters { display: flex; gap: 10px; margin-bottom: 48px; flex-wrap: wrap; align-items: center; padding-bottom: 32px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.filter-input { flex: 1; min-width: 220px; max-width: 400px; padding: 12px 20px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 999px; color: var(--white); font-family: var(--font); font-size: 13px; font-weight: 300; transition: border-color 0.2s; }
+.filter-input:focus { outline: none; border-color: var(--orange); }
+.filter-input::placeholder { color: rgba(255,255,255,0.2); }
+.filter-select { padding: 12px 20px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 999px; color: rgba(255,255,255,0.55); font-family: var(--font); font-size: 13px; font-weight: 300; cursor: pointer; transition: border-color 0.2s; -webkit-appearance: none; }
+.filter-select:focus { outline: none; border-color: var(--orange); }
+.filter-select option { background: var(--off-black); }
+
+/* ════════════════════════════════════════
+   CARDS — Imagen pequeña tipo thumbnail
+   Mantiene el mismo layout editorial
+   pero con imagen contenida y encuadrada
+════════════════════════════════════════ */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.card-editorial {
+  background: var(--black);
+  padding: 32px 36px;
+  transition: background 0.25s;
+  cursor: default;
+}
+.card-editorial:hover { background: rgba(255,255,255,0.025); }
+
+/* Fila superior: thumb pequeño + badge */
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+  gap: 12px;
+}
+
+/* Thumbnail de empresa — pequeño, imagen completa contenida */
+.company-thumb {
+  width: 64px;
+  height: 48px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.96);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.company-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  padding: 6px;
+}
+/* Fallback emoji cuando no hay imagen */
+.company-mark {
+  width: 48px;
+  height: 48px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.card-badge { font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; padding: 5px 12px; border: 1px solid; border-radius: 999px; white-space: nowrap; }
+.badge-presencial { color: rgba(255,255,255,0.5); border-color: rgba(255,255,255,0.15); }
+.badge-hibrido { color: var(--orange); border-color: rgba(232,93,0,0.3); }
+.badge-remoto { color: #60a5fa; border-color: rgba(96,165,250,0.25); }
+
+.card-title { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; margin-bottom: 6px; }
+.card-company { font-size: 13px; color: var(--orange); font-weight: 500; margin-bottom: 16px; }
+.card-meta { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.card-meta-item { font-size: 12px; color: rgba(255,255,255,0.35); display: flex; align-items: center; gap: 5px; }
+.card-desc { font-size: 14px; color: rgba(255,255,255,0.4); line-height: 1.65; font-weight: 300; margin-bottom: 24px; }
+.card-req { font-size: 12px; color: rgba(255,255,255,0.25); line-height: 1.6; font-weight: 300; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.05); margin-bottom: 24px; }
+.card-req strong { color: rgba(255,255,255,0.4); }
+.card-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.card-salary { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; color: var(--white); }
+.card-salary-sub { font-size: 12px; color: rgba(255,255,255,0.3); font-weight: 300; }
+.btn-card { display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; background: var(--orange); color: var(--white); font-size: 13px; font-weight: 600; border-radius: 999px; transition: background 0.2s, transform 0.2s; border: none; cursor: pointer; font-family: var(--font); white-space: nowrap; }
+.btn-card:hover { background: var(--orange-bright); transform: scale(1.03); }
+.btn-card-ghost { display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; color: rgba(255,255,255,0.5); font-size: 13px; font-weight: 400; border-radius: 999px; border: 1px solid rgba(255,255,255,0.1); transition: border-color 0.2s, color 0.2s; cursor: pointer; font-family: var(--font); background: none; }
+.btn-card-ghost:hover { border-color: rgba(255,255,255,0.35); color: var(--white); }
+
+/* ════════════════════════════════════════
+   CV GRID — foto de perfil pequeña y contenida
+════════════════════════════════════════ */
+.cv-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.cv-card-ed {
+  background: var(--black);
+  padding: 28px 24px;
+  transition: background 0.25s;
+}
+.cv-card-ed:hover { background: rgba(255,255,255,0.025); }
+
+/* Avatar circular pequeño con imagen completa */
+.cv-avatar-wrap {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.05);
+  margin-bottom: 16px;
+  flex-shrink: 0;
+}
+.cv-avatar-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+/* Fallback emoji */
+.cv-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  margin-bottom: 20px;
+}
+
+.cv-name-ed { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 4px; }
+.cv-role-ed { font-size: 13px; color: var(--orange); font-weight: 500; margin-bottom: 10px; }
+.cv-spec-pill { display: inline-block; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 10px; border: 1px solid rgba(255,255,255,0.1); border-radius: 999px; color: rgba(255,255,255,0.4); margin-bottom: 14px; }
+.cv-summary-ed { font-size: 13px; color: rgba(255,255,255,0.35); line-height: 1.6; font-weight: 300; margin-bottom: 18px; }
+.cv-btns { display: flex; gap: 8px; }
+.cv-btns .btn-card { font-size: 12px; padding: 9px 18px; flex: 1; justify-content: center; }
+.cv-btns .btn-card-ghost { font-size: 12px; padding: 9px 18px; }
+
+/* ════════════════════════════════════════
+   CURSOS — miniatura contenida arriba
+════════════════════════════════════════ */
+.course-grid-ed {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.course-card-ed {
+  background: var(--black);
+  padding: 0;
+  transition: background 0.25s;
+  overflow: hidden;
+}
+.course-card-ed:hover { background: rgba(255,255,255,0.025); }
+
+/* Thumbnail del curso — pequeño, imagen completa */
+.course-thumb-wrap {
+  width: 100%;
+  height: 130px;
+  overflow: hidden;
+  position: relative;
+  background: rgba(255,255,255,0.03);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.course-thumb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;       /* imagen completa, sin recorte */
+  object-position: center;
+  padding: 16px;
+  transition: transform 0.4s var(--ease-out);
+}
+.course-card-ed:hover .course-thumb-wrap img { transform: scale(1.04); }
+
+/* Fallback emoji si no hay imagen */
+.course-thumb-ed {
+  height: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+.course-body-ed { padding: 24px 24px 28px; }
+.course-title-ed { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 8px; }
+.course-desc-ed { font-size: 13px; color: rgba(255,255,255,0.35); line-height: 1.6; font-weight: 300; margin-bottom: 18px; }
+.course-meta-ed { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+.course-tag { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 10px; border: 1px solid rgba(255,255,255,0.1); border-radius: 999px; color: rgba(255,255,255,0.38); }
+.course-btns { display: flex; gap: 8px; }
+.course-btns .btn-card { font-size: 12px; padding: 8px 14px; }
+.course-btns .btn-card-ghost { font-size: 12px; padding: 8px 14px; }
+
+/* ── MODAL ── */
+.modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 5000; align-items: center; justify-content: center; padding: 24px; }
+.modal-bg.open { display: flex; }
+.modal-box { background: var(--near-black); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 48px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; position: relative; }
+.modal-box::-webkit-scrollbar { width: 2px; }
+.modal-box::-webkit-scrollbar-thumb { background: var(--orange); }
+.modal-close-btn { position: absolute; top: 20px; right: 20px; width: 32px; height: 32px; background: rgba(255,255,255,0.06); border: none; border-radius: 50%; color: rgba(255,255,255,0.5); font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
+.modal-close-btn:hover { background: rgba(255,255,255,0.12); }
+.modal-eyebrow { font-size: 10px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--orange); margin-bottom: 20px; }
+.modal-title { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 36px; }
+.modal-form .form-field { margin-bottom: 20px; }
+.modal-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.modal-form .btn-submit { width: 100%; justify-content: center; margin-top: 8px; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 1024px) {
+  .areas-list { grid-template-columns: repeat(2, 1fr); }
+  .cv-grid { grid-template-columns: repeat(2, 1fr); }
+  .course-grid-ed { grid-template-columns: repeat(2, 1fr); }
+  .footer-top { grid-template-columns: 1fr 1fr; }
+  .stats-bar { grid-template-columns: repeat(2, 1fr); row-gap: 60px; }
+  .stats-item { border-right: none !important; padding: 0 !important; }
+  .contact-section { grid-template-columns: 1fr; gap: 64px; }
+  .areas-header { grid-template-columns: 1fr; gap: 32px; }
+  .story-block-1 { grid-template-columns: 1fr; padding: 80px 7vw; }
+  .story-block-text { padding-right: 0; }
+  .story-image-right { min-height: 400px; }
+  .story-block-2 { grid-template-columns: 1fr; }
+  .story-image-left { min-height: 400px; }
+  .story-block-2-text { padding: 60px 7vw; }
+  .story-block-3-overlay { padding: 40px; }
+}
+@media (max-width: 768px) {
+  #header { padding: 20px 24px; }
+  #header.scrolled { padding: 16px 24px; }
+  .header-nav { display: none; }
+  .header-cta-desktop { display: none; }
+  .header-uni-logo { display: none; }
+  .hamburger-btn { display: flex; }
+  .hero-content { bottom: 12vh; left: 6vw; right: 6vw; }
+  .hero-bottom-bar { display: none; }
+  .statement-section { padding: 100px 6vw 80px; }
+  .statement-body { grid-template-columns: 1fr; }
+  .statement-pillar { padding: 32px 0 !important; border-right: none !important; border-top: 1px solid rgba(255,255,255,0.08); }
+  .cards-grid { grid-template-columns: 1fr; }
+  .cv-grid { grid-template-columns: 1fr 1fr; }
+  .course-grid-ed { grid-template-columns: 1fr 1fr; }
+  .areas-list { grid-template-columns: 1fr; }
+  .area-item { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .stats-bar { padding: 80px 6vw; }
+  .info-bar { padding: 14px 24px; }
+  .inner-hero { padding: 140px 6vw 60px; }
+  .inner-content { padding: 60px 6vw 80px; }
+  footer { padding: 60px 6vw 32px; }
+  .footer-top { grid-template-columns: 1fr; gap: 40px; }
+  .contact-section { padding: 100px 6vw; }
+  .modal-box { padding: 32px 24px; }
+  .modal-form-grid { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+  #mobile-drawer { padding: 80px 32px; }
+  .areas-video-section { padding: 100px 6vw; }
+  .marquee-section { padding: 40px 0; }
+}
+@media (max-width: 480px) {
+  .cv-grid { grid-template-columns: 1fr; }
+  .course-grid-ed { grid-template-columns: 1fr; }
+  .hero-title { font-size: clamp(38px, 10vw, 60px); }
+  .hero-actions { flex-direction: column; align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+
+<div id="loader">
+  <div class="loader-logo">IND<span>·</span>X</div>
+  <div class="loader-bar-wrap"><div class="loader-bar" id="loader-bar"></div></div>
+  <div class="loader-pct" id="loader-pct">0%</div>
+</div>
+
+<!-- HEADER — logo universidad solo icono, extremo derecho -->
+<header id="header">
+  <div class="header-logo" onclick="navigateTo('home')">IND<span>·</span>X</div>
+  <nav>
+    <ul class="header-nav">
+      <li><button class="nav-btn" data-page="home" onclick="navigateTo('home')">Inicio</button></li>
+      <li><button class="nav-btn" data-page="practicas" onclick="navigateTo('practicas')">Prácticas</button></li>
+      <li><button class="nav-btn" data-page="empleos" onclick="navigateTo('empleos')">Empleos</button></li>
+      <li><button class="nav-btn" data-page="banco" onclick="navigateTo('banco')">Currículums</button></li>
+      <li><button class="nav-btn" data-page="cursos" onclick="navigateTo('cursos')">Cursos</button></li>
+      <li><button class="header-cta header-cta-desktop" onclick="navigateTo('home');setTimeout(()=>document.getElementById('contact-sec').scrollIntoView({behavior:'smooth'}),200)">Contacto</button></li>
+    </ul>
+  </nav>
+  <!-- Logo universidad: solo imagen pequeña, sin texto -->
+  <a href="https://webs.unheval.edu.pe/pag/industrial" target="_blank" class="header-uni-logo" title="Universidad Nacional Hermilio Valdizán">
+    <img src="logo.png" alt="UNHEVAL">
+  </a>
+  <div class="hamburger-btn" id="hamburger" onclick="toggleDrawer()">
+    <span></span><span></span><span></span>
+  </div>
+</header>
+
+<div id="mobile-drawer">
+  <button class="mobile-nav-item" onclick="navigateTo('home');toggleDrawer()">Inicio</button>
+  <button class="mobile-nav-item" onclick="navigateTo('practicas');toggleDrawer()">Prácticas Preprofesionales</button>
+  <button class="mobile-nav-item" onclick="navigateTo('empleos');toggleDrawer()">Oportunidades Laborales</button>
+  <button class="mobile-nav-item" onclick="navigateTo('banco');toggleDrawer()">Banco de Currículums</button>
+  <button class="mobile-nav-item" onclick="navigateTo('cursos');toggleDrawer()">Cursos y Capacitación</button>
+  <button class="mobile-nav-item cta-item" onclick="navigateTo('home');toggleDrawer();setTimeout(()=>document.getElementById('contact-sec').scrollIntoView({behavior:'smooth'}),300)">Contacto →</button>
+</div>
+
+<!-- ═══════════════ HOME PAGE ═══════════════ -->
+<div id="page-home" class="page active">
+
+  <section class="hero">
+    <div class="hero-video-wrap" id="hero-video-wrap">
+      <video autoplay muted loop playsinline preload="auto" id="hero-video">
+        <source src="v1.mp4" type="video/mp4">
+      </video>
+    </div>
+    <div class="hero-overlay"></div>
+    <div class="hero-content" id="hero-content">
+      <div class="hero-tag">Industria 4.0 · Perú</div>
+      <h1 class="hero-title">
+        Conectando<br>
+        la Ingeniería<br>
+        <em>con el Futuro.</em>
+      </h1>
+      <div class="hero-actions">
+        <button class="btn-hero-primary" onclick="navigateTo('empleos')">Explorar oportunidades</button>
+        <button class="btn-hero-ghost" onclick="document.getElementById('modal-empleo').classList.add('open')">Publicar información</button>
+      </div>
+    </div>
+    <div class="hero-bottom-bar">
+      <div class="hero-stat"><div class="hero-stat-num">240+</div><div class="hero-stat-lbl">Empresas</div></div>
+      <div class="hero-stat"><div class="hero-stat-num">1,850+</div><div class="hero-stat-lbl">Estudiantes</div></div>
+      <div class="hero-stat"><div class="hero-stat-num">380+</div><div class="hero-stat-lbl">Empleos activos</div></div>
+    </div>
+    <div class="scroll-hint"><div class="scroll-hint-line"></div></div>
+  </section>
+
+  <section class="statement-section" id="statement">
+    <div class="statement-label">La plataforma</div>
+    <p class="statement-text">Donde el <span class="dim">talento industrial</span><br>encuentra su próximo<br>desafío profesional.</p>
+    <div class="statement-body">
+      <div class="statement-pillar"><div class="pillar-num">01</div><div class="pillar-head">Talento verificado</div><div class="pillar-body">Profesionales e ingenieros con formación real, listos para transformar operaciones industriales en resultados medibles.</div></div>
+      <div class="statement-pillar"><div class="pillar-num">02</div><div class="pillar-head">Industria conectada</div><div class="pillar-body">Empresas de manufactura, logística, minería y servicios buscan activamente el perfil que necesitan para su siguiente etapa.</div></div>
+      <div class="statement-pillar"><div class="pillar-num">03</div><div class="pillar-head">Formación continua</div><div class="pillar-body">Cursos especializados, certificaciones y capacitaciones diseñadas para mantener tu perfil competitivo en la era digital.</div></div>
+    </div>
+  </section>
+
+  <div class="marquee-section">
+    <div class="marquee-track" id="marquee">
+      <span class="marquee-item">Lean Manufacturing</span><span class="marquee-item">Industria 4.0</span><span class="marquee-item">Supply Chain</span><span class="marquee-item">Six Sigma</span><span class="marquee-item">Automatización</span><span class="marquee-item">Gestión de Calidad</span><span class="marquee-item">Robótica Industrial</span><span class="marquee-item">Logística Inteligente</span><span class="marquee-item">Seguridad Industrial</span><span class="marquee-item">Lean Manufacturing</span><span class="marquee-item">Industria 4.0</span><span class="marquee-item">Supply Chain</span><span class="marquee-item">Six Sigma</span><span class="marquee-item">Automatización</span><span class="marquee-item">Gestión de Calidad</span><span class="marquee-item">Robótica Industrial</span><span class="marquee-item">Logística Inteligente</span><span class="marquee-item">Seguridad Industrial</span>
+    </div>
+  </div>
+
+  <!-- Story 1 -->
+  <section class="story-block story-block-1">
+    <div class="story-block-text" id="story-1-text">
+      <div class="eyebrow">Automatización Industrial</div>
+      <h2 class="story-block-title">Brazos que<br>no se cansan.</h2>
+      <p class="story-block-body">La robótica industrial redefine los límites de la producción moderna. Los ingenieros que dominan esta disciplina lideran la transformación de las fábricas del futuro.</p>
+      <button class="btn-hero-primary" onclick="navigateTo('practicas')">Ver prácticas disponibles</button>
+    </div>
+    <section class="video-section story-block" style="min-height:unset;">
+      <div class="video-immersive" style="min-height:600px;height:100%;">
+        <video autoplay muted loop playsinline><source src="v4.mp4" type="video/mp4"></video>
+      </div>
+    </section>
+  </section>
+
+  <!-- Story 2 -->
+  <section class="story-block story-block-2">
+    <div class="story-image-left" id="story-2-img">
+      <img src="i2.jpg" alt="Robot colaborativo logístico">
+    </div>
+    <div class="story-block-2-text" id="story-2-text">
+      <div class="eyebrow">Robótica Colaborativa</div>
+      <h2 class="story-block-title">Cobots que<br>trabajan<br>contigo.</h2>
+      <p class="story-block-body">Los robots colaborativos están redefiniendo la interacción humano-máquina. Los profesionales de Ingeniería Industrial son quienes diseñan estos sistemas inteligentes.</p>
+      <button class="btn-hero-ghost" onclick="navigateTo('empleos')" style="margin-top:0;">Explorar empleos →</button>
+    </div>
+  </section>
+
+  <!-- Video v2 -->
+  <section class="video-section">
+    <div class="video-immersive">
+      <video autoplay muted loop playsinline><source src="v2.mp4" type="video/mp4"></video>
+      <div class="video-immersive-overlay">
+        <div class="video-caption" id="vc1">
+          <div class="eyebrow">Optimización de Procesos</div>
+          <h2>La fábrica<br>inteligente<br>ya existe.</h2>
+          <p>Líneas de producción automatizadas, análisis de datos en tiempo real, y profesionales formados para gestionarlas. Eso es Industria 4.0.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Story 3 — video v5 -->
+  <section class="video-section story-block-3">
+    <div class="video-immersive">
+      <video autoplay muted loop playsinline><source src="v5.mp4" type="video/mp4"></video>
+      <div class="video-immersive-overlay">
+        <div class="video-caption" id="story-3-text">
+          <div class="eyebrow">Planta Moderna</div>
+          <h2>El ingeniero que<br>dirige el cambio.</h2>
+          <p>En las plantas más avanzadas del Perú, el Ingeniero Industrial es el arquitecto de la eficiencia. IND·X te conecta con esas oportunidades.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Areas -->
+  <section class="areas-video-section">
+    <div class="areas-header">
+      <h2 class="areas-title" id="areas-title">Áreas de<br>especialización.</h2>
+      <p class="areas-desc">Ocho disciplinas que definen la carrera del ingeniero industrial moderno. Cada una es una puerta hacia roles de alto impacto en la industria contemporánea.</p>
+    </div>
+  <div class="areas-list">
+ 
+      <!-- 01 Logística -->
+      <div class="area-item">
+        <img class="area-img" src="Logística & Supply Chain.jpeg" alt="Logística & Supply Chain">
+        <div class="area-overlay"></div>
+        <div class="area-content">
+          <div class="area-num">01</div>
+          <div class="area-name">Logística & Supply Chain</div>
+          <div class="area-desc">Gestión integral de la cadena de abastecimiento y distribución.</div>
+          <div class="area-arrow">→</div>
+        </div>
+      </div>
+ 
+      <!-- 02 Operaciones -->
+      <div class="area-item">
+        <img class="area-img" src="Gestión de Operaciones.jpeg" alt="Gestión de Operaciones">
+        <div class="area-overlay"></div>
+        <div class="area-content">
+          <div class="area-num">02</div>
+          <div class="area-name">Gestión de Operaciones</div>
+          <div class="area-desc">Diseño y control de procesos productivos eficientes.</div>
+          <div class="area-arrow">→</div>
+        </div>
+      </div>
+ 
+      <!-- 03 Lean -->
+      <div class="area-item">
+        <img class="area-img" src="Lean Manufacturing.jpeg" alt="Lean Manufacturing">
+        <div class="area-overlay"></div>
+        <div class="area-content">
+          <div class="area-num">03</div>
+          <div class="area-name">Lean Manufacturing</div>
+          <div class="area-desc">Eliminación de desperdicios y flujos de valor continuos.</div>
+          <div class="area-arrow">→</div>
+        </div>
+      </div>
+ 
+      <!-- 04 Calidad -->
+      <div class="area-item">
+        <img class="area-img" src="Gestión de Calidad.jpg" alt="Gestión de Calidad">
+        <div class="area-overlay"></div>
+        <div class="area-content">
+          <div class="area-num">04</div>
+          <div class="area-name">Gestión de Calidad</div>
+          <div class="area-desc">ISO 9001, Six Sigma y control estadístico de procesos.</div>
+          <div class="area-arrow">→</div>
+        </div>
+      </div>
+ 
+      <!-- 05 Seguridad -->
+      <div class="area-item">
+        <img class="area-img" src="eguridad Industrial.jpg" alt="Seguridad Industrial">
+        <div class="area-overlay"></div>
+        <div class="area-content">
+          <div class="area-num">05</div>
+          <div class="area-name">Seguridad Industrial</div>
+          <div class="area-desc">Gestión de riesgos y SST bajo ISO 45001.</div>
+          <div class="area-arrow">→</div>
+        </div>
+      </div>
+ 
+      <!-- 06 Planeamiento -->
+      <div class="area-item">
+        <img class="area-img" src="Planeamiento de Producción.jpeg" alt="Planeamiento de Producción">
+        <div class="area-overlay"></div>
+        <div class="area-content">
+          <div class="area-num">06</div>
+          <div class="area-name">Planeamiento de Producción</div>
+          <div class="area-desc">MRP, MPS y sistemas avanzados de planificación.</div>
+          <div class="area-arrow">→</div>
+        </div>
+      </div>
+ 
+      <!-- 07 Automatización -->
+      <div class="area-item">
+        <img class="area-img" src="Automatización Industrial.jpeg" alt="Automatización Industrial">
+        <div class="area-overlay"></div>
+        <div class="area-content">
+          <div class="area-num">07</div>
+          <div class="area-name">Automatización Industrial</div>
+          <div class="area-desc">PLC, robótica, cobots e Industria 4.0.</div>
+          <div class="area-arrow">→</div>
+        </div>
+      </div>
+ 
+      <!-- 08 Proyectos -->
+      <div class="area-item">
+        <img class="area-img" src="Gestión de Proyectos.jpg" alt="Gestión de Proyectos">
+        <div class="area-overlay"></div>
+        <div class="area-content">
+          <div class="area-num">08</div>
+          <div class="area-name">Gestión de Proyectos</div>
+          <div class="area-desc">PMI, PMBOK y metodologías ágiles industriales.</div>
+          <div class="area-arrow">→</div>
+        </div>
+      </div>
+ 
+    </div>
+  </section>
+
+  <!-- Video v3 -->
+  <section class="video-section">
+    <div class="video-immersive" style="height:60vh;">
+      <video autoplay muted loop playsinline><source src="v3.mp4" type="video/mp4"></video>
+      <div class="video-immersive-overlay" style="justify-content:flex-end;">
+        <div class="video-caption" style="text-align:right;" id="vc2">
+          <div class="eyebrow" style="justify-content:flex-end;">Capacitación Profesional</div>
+          <h2>Aprende.<br>Certifícate.<br>Destaca.</h2>
+          <button class="btn-hero-primary" onclick="navigateTo('cursos')" style="margin-top:20px;">Ver cursos disponibles</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stats-item"><div class="stats-num" data-count="240"><span id="sc1">0</span>+</div><div class="stats-label">Empresas registradas en la plataforma</div></div>
+    <div class="stats-item"><div class="stats-num" data-count="1850"><span id="sc2">0</span>+</div><div class="stats-label">Estudiantes activos en búsqueda</div></div>
+    <div class="stats-item"><div class="stats-num" data-count="380"><span id="sc3">0</span>+</div><div class="stats-label">Ofertas laborales activas</div></div>
+    <div class="stats-item"><div class="stats-num" data-count="48"><span id="sc4">0</span></div><div class="stats-label">Cursos especializados disponibles</div></div>
+  </div>
+
+  <!-- Contact -->
+  <section class="contact-section" id="contact-sec">
+    <div class="contact-left">
+      <div class="big-label">Contacto</div>
+      <h2>¿Tienes un<br>proyecto o<br>consulta?</h2>
+      <p>Estamos para conectar talento con industria. Escríbenos y uno de nuestros especialistas te responde en menos de 24 horas.</p>
+      <div class="contact-details">
+        <div class="contact-line"><div class="contact-icon-wrap">📞</div><span>+51 962 847 215</span></div>
+        <div class="contact-line"><div class="contact-icon-wrap">✉️</div><span>contacto@indxplatform.pe</span></div>
+        <div class="contact-line"><div class="contact-icon-wrap">📍</div><span>Av. Universitaria 1025, Huánuco, Perú</span></div>
+      </div>
+    </div>
+    <div class="contact-form">
+      <div class="form-row">
+        <div class="form-field"><label>Nombre</label><input placeholder="Tu nombre completo"></div>
+        <div class="form-field"><label>Correo</label><input placeholder="correo@empresa.com" type="email"></div>
+      </div>
+      <div class="form-field"><label>Asunto</label><input placeholder="¿En qué podemos ayudarte?"></div>
+      <div class="form-field"><label>Mensaje</label><textarea placeholder="Cuéntanos más sobre tu consulta o propuesta..."></textarea></div>
+      <button class="btn-submit">Enviar consulta<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+    </div>
+  </section>
+
+  <div class="info-bar">
+    <div class="info-bar-items">
+      <div class="info-bar-item">📞 <strong>+51 962 847 215</strong></div>
+      <div class="info-bar-item">✉️ <strong>contacto@indxplatform.pe</strong></div>
+      <div class="info-bar-item">📍 <strong>Huánuco, Perú</strong></div>
+      <div class="info-bar-item">🏭 <strong>240 empresas</strong> · <strong>380 ofertas activas</strong></div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <div class="footer-social">in</div><div class="footer-social">f</div><div class="footer-social">ig</div><div class="footer-social">▶</div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-top">
+      <div>
+        <div class="footer-brand-name">IND<span>·</span>X</div>
+        <p class="footer-tagline">Plataforma integral que conecta talento industrial con oportunidades en el mercado laboral peruano y regional.</p>
+        <div class="footer-socials">
+          <div class="footer-social">in</div><div class="footer-social">f</div><div class="footer-social">ig</div><div class="footer-social">▶</div>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h5>Plataforma</h5>
+        <ul>
+          <li><button onclick="navigateTo('practicas')">Prácticas Preprofesionales</button></li>
+          <li><button onclick="navigateTo('empleos')">Oportunidades Laborales</button></li>
+          <li><button onclick="navigateTo('banco')">Banco de Currículums</button></li>
+          <li><button onclick="navigateTo('cursos')">Cursos y Capacitación</button></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h5>Disciplinas</h5>
+        <ul>
+          <li><button>Lean Manufacturing</button></li>
+          <li><button>Gestión de Calidad</button></li>
+          <li><button>Logística Integral</button></li>
+          <li><button>Automatización</button></li>
+          <li><button>Seguridad Industrial</button></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h5>Empresa</h5>
+        <ul>
+          <li><button>Acerca de IND·X</button></li>
+          <li><button>Para empresas</button></li>
+          <li><button onclick="document.getElementById('modal-empleo').classList.add('open')">Publicar oferta</button></li>
+          <li><button>Política de privacidad</button></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2025 IND·X · Ingeniería Industrial</span>
+      <span>Huánuco, Perú · <a>indxplatform.pe</a></span>
+    </div>
+  </footer>
+
+</div><!-- /page-home -->
+
+<!-- ═══════════════ PRÁCTICAS ═══════════════ -->
+<div id="page-practicas" class="page">
+  <div class="inner-hero">
+    <div class="inner-eyebrow">Formación práctica</div>
+    <h1 class="inner-title">Prácticas<br>Preprofesionales.</h1>
+    <p class="inner-subtitle">Oportunidades en empresas líderes para desarrollar tus competencias como ingeniero industrial en entornos reales.</p>
+  </div>
+  <div class="inner-content">
+    <div class="toolbar">
+      <div class="toolbar-left">Mostrando <strong>6</strong> prácticas disponibles</div>
+      <button class="btn-publish" onclick="document.getElementById('modal-practica').classList.add('open')">+ Publicar práctica</button>
+    </div>
+    <div class="filters">
+      <input class="filter-input" placeholder="Buscar empresa, cargo o área...">
+      <select class="filter-select"><option>Todas las áreas</option><option>Producción</option><option>Logística</option><option>Calidad</option><option>Seguridad</option></select>
+      <select class="filter-select"><option>Modalidad</option><option>Presencial</option><option>Remoto</option><option>Híbrido</option></select>
+      <select class="filter-select"><option>Ubicación</option><option>Huánuco</option><option>Lima</option><option>Arequipa</option></select>
+    </div>
+    <div class="cards-grid">
+
+      <div class="card-editorial">
+        <div class="card-top">
+          <div class="company-thumb"><img src="e11.jpg" alt="Industrias Andinas"></div>
+          <div class="card-badge badge-presencial">Presencial</div>
+        </div>
+        <div class="card-title">Practicante de Planeamiento de Producción</div>
+        <div class="card-company">Industrias Andinas SAC</div>
+        <div class="card-meta"><div class="card-meta-item">📍 Huánuco</div><div class="card-meta-item">⏱ 6 meses</div><div class="card-meta-item">📚 7mo – 10mo ciclo</div></div>
+        <div class="card-desc">Participa en la planificación y control de la producción, elaboración de reportes de avance, seguimiento de KPIs productivos y coordinación con el equipo de operaciones.</div>
+        <div class="card-req"><strong>Requisitos:</strong> Cursando 7mo–10mo ciclo · Excel nivel intermedio · Disponibilidad inmediata · Proactivo</div>
+        <div class="card-footer"><div><div class="card-salary-sub">Subvención</div><div class="card-salary">S/ 930</div></div><button class="btn-card">Postular →</button></div>
+      </div>
+
+      <div class="card-editorial">
+        <div class="card-top">
+          <div class="company-thumb"><img src="e8.jpg" alt="Agroindustrial Huánuco"></div>
+          <div class="card-badge badge-presencial">Presencial</div>
+        </div>
+        <div class="card-title">Practicante de Logística</div>
+        <div class="card-company">Agroindustrial Huánuco</div>
+        <div class="card-meta"><div class="card-meta-item">📍 Huánuco</div><div class="card-meta-item">⏱ 4 meses</div><div class="card-meta-item">📚 8vo ciclo+</div></div>
+        <div class="card-desc">Apoyo en gestión de almacenes, control de inventarios, coordinación con proveedores y seguimiento de despachos con sistema ERP.</div>
+        <div class="card-req"><strong>Requisitos:</strong> Ing. Industrial 8vo ciclo · Conocimiento de WMS · Organizado y proactivo</div>
+        <div class="card-footer"><div><div class="card-salary-sub">Subvención</div><div class="card-salary">S/ 850</div></div><button class="btn-card">Postular →</button></div>
+      </div>
+
+      <div class="card-editorial">
+        <div class="card-top">
+          <div class="company-thumb"><img src="e7.jpg" alt="Manufacturas Perú"></div>
+          <div class="card-badge badge-presencial">Presencial</div>
+        </div>
+        <div class="card-title">Practicante de Control de Calidad</div>
+        <div class="card-company">Manufacturas Perú SAC</div>
+        <div class="card-meta"><div class="card-meta-item">📍 Lima</div><div class="card-meta-item">⏱ 6 meses</div><div class="card-meta-item">📚 ISO 9001</div></div>
+        <div class="card-desc">Auditorías de calidad, no conformidades, análisis de causa raíz y soporte en implementación de acciones correctivas bajo ISO 9001.</div>
+        <div class="card-req"><strong>Requisitos:</strong> Conocimientos ISO 9001 · Excel intermedio · Disponibilidad para planta</div>
+        <div class="card-footer"><div><div class="card-salary-sub">Subvención</div><div class="card-salary">S/ 1,100</div></div><button class="btn-card">Postular →</button></div>
+      </div>
+
+      <div class="card-editorial">
+        <div class="card-top">
+          <div class="company-thumb"><img src="e10.jpg" alt="Tecnología Industrial"></div>
+          <div class="card-badge badge-hibrido">Híbrido</div>
+        </div>
+        <div class="card-title">Practicante de Ingeniería de Procesos</div>
+        <div class="card-company">Tecnología Industrial del Centro SAC</div>
+        <div class="card-meta"><div class="card-meta-item">📍 Huánuco</div><div class="card-meta-item">⏱ 5 meses</div><div class="card-meta-item">📚 Lean Tools</div></div>
+        <div class="card-desc">Levantamiento y mejora de procesos, diagramas de flujo, análisis de tiempos y movimientos, y aplicación de herramientas Lean en planta.</div>
+        <div class="card-req"><strong>Requisitos:</strong> Cursando Ing. Industrial · Conocimiento de Lean · AutoCAD básico deseable</div>
+        <div class="card-footer"><div><div class="card-salary-sub">Subvención</div><div class="card-salary">S/ 980</div></div><button class="btn-card">Postular →</button></div>
+      </div>
+
+      <div class="card-editorial">
+        <div class="card-top">
+          <div class="company-thumb"><img src="e3.jpg" alt="Minera Huallaga"></div>
+          <div class="card-badge badge-presencial">Presencial</div>
+        </div>
+        <div class="card-title">Practicante de Seguridad Industrial</div>
+        <div class="card-company">Minera Huallaga Resources</div>
+        <div class="card-meta"><div class="card-meta-item">📍 Huánuco</div><div class="card-meta-item">⏱ 6 meses</div><div class="card-meta-item">📚 ISO 45001</div></div>
+        <div class="card-desc">Gestión de riesgos, elaboración del IPERC, inspecciones de seguridad, capacitaciones al personal y reporte de incidentes bajo ISO 45001.</div>
+        <div class="card-req"><strong>Requisitos:</strong> Conocimiento de SST · Ley 29783 · Disponibilidad en campo</div>
+        <div class="card-footer"><div><div class="card-salary-sub">Subvención</div><div class="card-salary">S/ 1,200</div></div><button class="btn-card">Postular →</button></div>
+      </div>
+
+      <div class="card-editorial">
+        <div class="card-top">
+          <div class="company-thumb"><img src="e6.jpg" alt="Constructora Andinos"></div>
+          <div class="card-badge badge-hibrido">Híbrido</div>
+        </div>
+        <div class="card-title">Practicante de Gestión de Proyectos</div>
+        <div class="card-company">Constructora & Servicios Andinos</div>
+        <div class="card-meta"><div class="card-meta-item">📍 Huánuco</div><div class="card-meta-item">⏱ 4 meses</div><div class="card-meta-item">📚 MS Project</div></div>
+        <div class="card-desc">Planificación y seguimiento de proyectos de infraestructura industrial, cronogramas, control de costos y gestión documental PMI.</div>
+        <div class="card-req"><strong>Requisitos:</strong> MS Project básico · PMBOK fundamentos · Excel avanzado</div>
+        <div class="card-footer"><div><div class="card-salary-sub">Subvención</div><div class="card-salary">S/ 900</div></div><button class="btn-card">Postular →</button></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ EMPLEOS ═══════════════ -->
+<div id="page-empleos" class="page">
+  <div class="inner-hero">
+    <div class="inner-eyebrow">Desarrollo de carrera</div>
+    <h1 class="inner-title">Oportunidades<br>Laborales.</h1>
+    <p class="inner-subtitle">Los mejores empleos de Ingeniería Industrial en el mercado laboral peruano. Actualizado diariamente.</p>
+  </div>
+  <div class="inner-content">
+    <div class="toolbar">
+      <div class="toolbar-left">Mostrando <strong>6</strong> ofertas activas</div>
+      <button class="btn-publish" onclick="document.getElementById('modal-empleo').classList.add('open')">+ Publicar empleo</button>
+    </div>
+    <div class="filters">
+      <input class="filter-input" placeholder="Buscar empresa, puesto o área...">
+      <select class="filter-select"><option>Todas las áreas</option><option>Producción</option><option>Logística</option><option>Calidad</option><option>Proyectos</option></select>
+      <select class="filter-select"><option>Experiencia</option><option>Junior</option><option>Semi Senior</option><option>Senior</option></select>
+      <select class="filter-select"><option>Modalidad</option><option>Presencial</option><option>Remoto</option><option>Híbrido</option></select>
+    </div>
+    <div class="cards-grid">
+
+      <div class="card-editorial">
+        <div class="card-top"><div class="company-thumb"><img src="e6.jpg" alt="Industrias Andinas"></div><div class="card-badge badge-presencial">Presencial</div></div>
+        <div class="card-title">Supervisor de Producción</div>
+        <div class="card-company">Industrias Andinas SAC</div>
+        <div class="card-meta"><div class="card-meta-item">📍 Huánuco</div><div class="card-meta-item">💼 2–4 años exp.</div></div>
+        <div class="card-desc">Supervisión de líneas de producción, cumplimiento de metas diarias, control de calidad en proceso y gestión de personal operativo.</div>
+        <div class="card-footer"><div><div class="card-salary-sub">Remuneración</div><div class="card-salary">S/ 2,800</div></div><button class="btn-card">Ver detalles →</button></div>
+      </div>
+
+      <div class="card-editorial">
+        <div class="card-top"><div class="company-thumb"><img src="e11.jpg" alt="Agroindustrial Huánuco"></div><div class="card-badge badge-presencial">Presencial</div></div>
+        <div class="card-title">Jefe de Logística y Distribución</div>
+        <div class="card-company">Agroindustrial Huánuco</div>
+        <div class="card-meta"><div class="card-meta-item">📍 Huánuco</div><div class="card-meta-item">💼 3–5 años exp.</div></div>
+        <div class="card-desc">Gestión integral del almacén central, coordinación de distribución regional y optimización de rutas bajo KPIs logísticos.</div>
+        <div class="card-footer"><div><div class="card-salary-sub">Remuneración</div><div class="card-salary">S/ 4,200</div></div><button class="btn-card">Ver detalles →</button></div>
+      </div>
+
+      <div class="card-editorial">
+        <div class="card-top"><div class="company-thumb"><img src="e9.jpg" alt="Manufacturas Perú"></div><div class="card-badge badge-hibrido">Híbrido</div></div>
+        <div class="card-title">Analista de Calidad ISO</div>
+        <div class="card-company">Manufacturas Perú SAC</div>
+        <div class="card-meta"><div class="card-meta-item">📍 Lima</div><div class="card-meta-item">💼 1–3 años exp.</div></div>
+        <div class="card-desc">Auditorías internas ISO 9001:2015, análisis de no conformidades y soporte en certificación de nuevas líneas productivas.</div>
+        <div class="card-footer"><div><div class="card-salary-sub">Remuneración</div><div class="card-salary">S/ 3,500</div></div><button class="btn-card">Ver detalles →</button></div>
+      </div>
+
+      <div class="card-editorial">
+        <div class="card-top"><div class="company-thumb"><img src="e6.jpg" alt="GrupoTech Perú"></div><div class="card-badge badge-presencial">Presencial</div></div>
+        <div class="card-title">Ingeniero de Proyectos</div>
+        <div class="card-company">GrupoTech Perú SA</div>
+        <div class="card-meta"><div class="card-meta-item">📍 Lima / Huánuco</div><div class="card-meta-item">💼 2–5 años exp.</div></div>
+        <div class="card-desc">Dirección técnica de proyectos de mejora continua e implementación de sistemas de gestión en clientes industriales. PMI + Lean Six Sigma.</div>
+        <div class="card-footer"><div><div class="card-salary-sub">Remuneración</div><div class="card-salary">S/ 5,000</div></div><button class="btn-card">Ver detalles →</button></div>
+      </div>
+
+      <div class="card-editorial">
+        <div class="card-top"><div class="company-thumb"><img src="e3.jpg" alt="AutomaTech Industrial"></div><div class="card-badge badge-presencial">Presencial</div></div>
+        <div class="card-title">Especialista en Automatización</div>
+        <div class="card-company">AutomaTech Industrial</div>
+        <div class="card-meta"><div class="card-meta-item">📍 Lima</div><div class="card-meta-item">💼 3+ años exp.</div></div>
+        <div class="card-desc">Programación PLC Siemens y Allen Bradley, integración SCADA, puesta en marcha de líneas automatizadas y soporte técnico a plantas.</div>
+        <div class="card-footer"><div><div class="card-salary-sub">Remuneración</div><div class="card-salary">S/ 6,800</div></div><button class="btn-card">Ver detalles →</button></div>
+      </div>
+
+      <div class="card-editorial">
+        <div class="card-top"><div class="company-thumb"><img src="e12.jpg" alt="Constructora Andinos"></div><div class="card-badge badge-hibrido">Híbrido</div></div>
+        <div class="card-title">Coordinador de SST</div>
+        <div class="card-company">Constructora & Servicios Andinos</div>
+        <div class="card-meta"><div class="card-meta-item">📍 Huánuco</div><div class="card-meta-item">💼 2–4 años exp.</div></div>
+        <div class="card-desc">Implementación ISO 45001, supervisión de condiciones de seguridad en obra, capacitaciones y reporte mensual a gerencia.</div>
+        <div class="card-footer"><div><div class="card-salary-sub">Remuneración</div><div class="card-salary">S/ 3,200</div></div><button class="btn-card">Ver detalles →</button></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ BANCO DE CV ═══════════════ -->
+<div id="page-banco" class="page">
+  <div class="inner-hero">
+    <div class="inner-eyebrow">Talento disponible</div>
+    <h1 class="inner-title">Banco de<br>Currículums.</h1>
+    <p class="inner-subtitle">Encuentra el profesional de Ingeniería Industrial que tu empresa necesita para dar el siguiente paso.</p>
+  </div>
+  <div class="inner-content">
+    <div class="toolbar">
+      <div class="toolbar-left"><strong>8</strong> profesionales registrados</div>
+      <button class="btn-publish" onclick="document.getElementById('modal-cv').classList.add('open')">+ Registrar Currículum</button>
+    </div>
+    <div class="filters">
+      <input class="filter-input" placeholder="Buscar nombre, cargo o especialidad...">
+      <select class="filter-select"><option>Especialidad</option><option>Logística</option><option>Calidad</option><option>Automatización</option><option>Proyectos</option></select>
+      <select class="filter-select"><option>Experiencia</option><option>Recién egresado</option><option>1–3 años</option><option>3–6 años</option><option>6+ años</option></select>
+    </div>
+    <div class="cv-grid">
+
+      <div class="cv-card-ed">
+        <div class="cv-avatar-wrap"><img src="P1.png" alt="Carlos Mendoza"></div>
+        <div class="cv-name-ed">Yosvil Pool Pizarro Arroyo</div><div class="cv-role-ed">Ingeniero Industrial</div>
+        <div class="cv-spec-pill">Practicante</div>
+        <div class="cv-summary-ed">Estudiante de séptimo ciclo de Ingeniería Industrial en la Universidad Nacional Hermilio Valdizán, con conocimientos en Excel, Power BI y programación.</div>
+        <div class="cv-btns">
+    <a href="pdf.pdf" target="_blank" class="btn-card" style="flex:1;justify-content:center;text-decoration:none;display:flex;align-items:center;">
+        Ver CV
+    </a>
+
+    <a href="pdf.pdf" download class="btn-card-ghost" style="text-decoration:none;">
+        ↓
+    </a>
+</div>
+      </div>
+
+      <div class="cv-card-ed">
+        <div class="cv-avatar-wrap"><img src="p2.png" alt="Ana Torres"></div>
+        <div class="cv-name-ed">Ana Lucía Torres Vega</div><div class="cv-role-ed">Ing. de Operaciones</div>
+        <div class="cv-spec-pill">Supply Chain</div>
+        <div class="cv-summary-ed">Especialista en cadena de suministro y planificación de demanda. 5 años en sector agroindustrial.</div>
+        <div class="cv-btns"><button class="btn-card" style="flex:1;justify-content:center;">Ver CV</button><button class="btn-card-ghost">↓</button></div>
+      </div>
+
+      <div class="cv-card-ed">
+        <div class="cv-avatar-wrap"><img src="p3.jpg" alt="José Vargas"></div>
+        <div class="cv-name-ed">José Antonio Vargas</div><div class="cv-role-ed">Analista de Calidad</div>
+        <div class="cv-spec-pill">ISO 9001 · Six Sigma</div>
+        <div class="cv-summary-ed">Auditor líder ISO 9001. Implementación de sistemas de gestión de calidad en manufactura y alimentos.</div>
+        <div class="cv-btns"><button class="btn-card" style="flex:1;justify-content:center;">Ver CV</button><button class="btn-card-ghost">↓</button></div>
+      </div>
+
+      <div class="cv-card-ed">
+        <div class="cv-avatar-wrap"><img src="p4.jpg" alt="Patricia Quispe"></div>
+        <div class="cv-name-ed">Patricia Quispe Mallqui</div><div class="cv-role-ed">Coordinadora de Proyectos</div>
+        <div class="cv-spec-pill">PMP · PMBOK</div>
+        <div class="cv-summary-ed">PMP certificada con 6 años en proyectos de infraestructura industrial. Control de costos y cronogramas.</div>
+        <div class="cv-btns"><button class="btn-card" style="flex:1;justify-content:center;">Ver CV</button><button class="btn-card-ghost">↓</button></div>
+      </div>
+
+      <div class="cv-card-ed">
+        <div class="cv-avatar-wrap"><img src="p5.jpg" alt="Diego Flores"></div>
+        <div class="cv-name-ed">Diego Flores Aguirre</div><div class="cv-role-ed">Esp. en Automatización</div>
+        <div class="cv-spec-pill">PLC · SCADA</div>
+        <div class="cv-summary-ed">3 años programando PLC Siemens e integrando sistemas SCADA. Conocimiento en robótica colaborativa.</div>
+        <div class="cv-btns"><button class="btn-card" style="flex:1;justify-content:center;">Ver CV</button><button class="btn-card-ghost">↓</button></div>
+      </div>
+
+      <div class="cv-card-ed">
+        <div class="cv-avatar-wrap"><img src="p6.jpg" alt="María Castro"></div>
+        <div class="cv-name-ed">María Fernanda Castro</div><div class="cv-role-ed">Jefa de Logística</div>
+        <div class="cv-spec-pill">WMS · ERP</div>
+        <div class="cv-summary-ed">Experta en gestión de almacenes y distribución. Implementó WMS reduciendo tiempos de despacho en 35%.</div>
+        <div class="cv-btns"><button class="btn-card" style="flex:1;justify-content:center;">Ver CV</button><button class="btn-card-ghost">↓</button></div>
+      </div>
+
+      <div class="cv-card-ed">
+        <div class="cv-avatar-wrap"><img src="p7.jpg" alt="Roberto Chávez"></div>
+        <div class="cv-name-ed">Roberto Chávez León</div><div class="cv-role-ed">Supervisor de SST</div>
+        <div class="cv-spec-pill">ISO 45001 · Ley 29783</div>
+        <div class="cv-summary-ed">Coordinador SST en minería y manufactura. Cero accidentes en los últimos 3 años de gestión activa.</div>
+        <div class="cv-btns"><button class="btn-card" style="flex:1;justify-content:center;">Ver CV</button><button class="btn-card-ghost">↓</button></div>
+      </div>
+
+      <div class="cv-card-ed">
+        <div class="cv-avatar-wrap"><img src="p8.jpg" alt="Luciana Díaz"></div>
+        <div class="cv-name-ed">Luciana Díaz Pumayauri</div><div class="cv-role-ed">Planner de Producción</div>
+        <div class="cv-spec-pill">MRP · SAP MM</div>
+        <div class="cv-summary-ed">Recién egresada con práctica en planeamiento MRP II. Manejo avanzado de SAP MM y Excel productivo.</div>
+        <div class="cv-btns"><button class="btn-card" style="flex:1;justify-content:center;">Ver CV</button><button class="btn-card-ghost">↓</button></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ CURSOS ═══════════════ -->
+<div id="page-cursos" class="page">
+  <div class="inner-hero">
+    <div class="inner-eyebrow">Formación continua</div>
+    <h1 class="inner-title">Cursos y<br>Capacitación.</h1>
+    <p class="inner-subtitle">Programas diseñados por especialistas para mantener tu perfil competitivo en la industria moderna.</p>
+  </div>
+  <div class="inner-content">
+    <div class="filters" style="margin-bottom:40px;">
+      <input class="filter-input" placeholder="Buscar cursos...">
+      <select class="filter-select"><option>Categoría</option><option>Herramientas</option><option>Manufactura</option><option>Gestión</option><option>Logística</option></select>
+      <select class="filter-select"><option>Modalidad</option><option>Online</option><option>Presencial</option><option>Híbrido</option></select>
+    </div>
+    <div class="course-grid-ed">
+
+      <div class="course-card-ed">
+        <div class="course-thumb-wrap"><img src="excel.png" alt="Excel" onerror="this.closest('.course-thumb-wrap').innerHTML='<div class=\'course-thumb-ed\'>📊</div>'"></div>
+        <div class="course-body-ed">
+          <div class="course-title-ed">Excel para Ing. Industrial</div>
+          <div class="course-desc-ed">Funciones esenciales de Excel aplicadas a producción, logística, calidad y análisis de procesos.</div>
+          <div class="course-meta-ed"><span class="course-tag">24h</span><span class="course-tag">Online</span></div>
+          <div class="course-btns"><button class="btn-card">Más info</button><button class="btn-card-ghost">Contactar</button></div>
+        </div>
+      </div>
+
+      <div class="course-card-ed">
+        <div class="course-thumb-wrap"><img src="excel.png" alt="Excel Avanzado" onerror="this.closest('.course-thumb-wrap').innerHTML='<div class=\'course-thumb-ed\'>📈</div>'"></div>
+        <div class="course-body-ed">
+          <div class="course-title-ed">Excel Avanzado</div>
+          <div class="course-desc-ed">Tablas dinámicas, macros VBA, Power Query y dashboards dinámicos para datos industriales.</div>
+          <div class="course-meta-ed"><span class="course-tag">32h</span><span class="course-tag">Online</span></div>
+          <div class="course-btns"><button class="btn-card">Más info</button><button class="btn-card-ghost">Contactar</button></div>
+        </div>
+      </div>
+
+      <div class="course-card-ed">
+        <div class="course-thumb-wrap"><img src="powerbi.png" alt="Power BI" onerror="this.closest('.course-thumb-wrap').innerHTML='<div class=\'course-thumb-ed\'>📉</div>'"></div>
+        <div class="course-body-ed">
+          <div class="course-title-ed">Power BI Industrial</div>
+          <div class="course-desc-ed">Dashboards de KPIs operacionales, OEE, productividad y calidad en tiempo real.</div>
+          <div class="course-meta-ed"><span class="course-tag">28h</span><span class="course-tag">Híbrido</span></div>
+          <div class="course-btns"><button class="btn-card">Más info</button><button class="btn-card-ghost">Contactar</button></div>
+        </div>
+      </div>
+
+      <div class="course-card-ed">
+        <div class="course-thumb-wrap"><img src="lean.png" alt="Lean Manufacturing" onerror="this.closest('.course-thumb-wrap').innerHTML='<div class=\'course-thumb-ed\'>🏗️</div>'"></div>
+        <div class="course-body-ed">
+          <div class="course-title-ed">Lean Manufacturing</div>
+          <div class="course-desc-ed">VSM, 5S, Kanban, SMED y Kaizen para reducción de desperdicios y mejora de flujos.</div>
+          <div class="course-meta-ed"><span class="course-tag">40h</span><span class="course-tag">Presencial</span></div>
+          <div class="course-btns"><button class="btn-card">Más info</button><button class="btn-card-ghost">Contactar</button></div>
+        </div>
+      </div>
+
+      <div class="course-card-ed">
+        <div class="course-thumb-wrap"><img src="sixsigma.png" alt="Six Sigma" onerror="this.closest('.course-thumb-wrap').innerHTML='<div class=\'course-thumb-ed\'>📐</div>'"></div>
+        <div class="course-body-ed">
+          <div class="course-title-ed">Six Sigma Green Belt</div>
+          <div class="course-desc-ed">Metodología DMAIC, herramientas estadísticas y análisis de capacidad de proceso.</div>
+          <div class="course-meta-ed"><span class="course-tag">60h</span><span class="course-tag">Híbrido</span></div>
+          <div class="course-btns"><button class="btn-card">Más info</button><button class="btn-card-ghost">Contactar</button></div>
+        </div>
+      </div>
+
+      <div class="course-card-ed">
+        <div class="course-thumb-wrap"><img src="inventarios.png" alt="Inventarios" onerror="this.closest('.course-thumb-wrap').innerHTML='<div class=\'course-thumb-ed\'>📦</div>'"></div>
+        <div class="course-body-ed">
+          <div class="course-title-ed">Gestión de Inventarios</div>
+          <div class="course-desc-ed">Modelos EOQ, ABC, MRP y sistemas de reposición. Reducción de costos de almacenamiento.</div>
+          <div class="course-meta-ed"><span class="course-tag">24h</span><span class="course-tag">Online</span></div>
+          <div class="course-btns"><button class="btn-card">Más info</button><button class="btn-card-ghost">Contactar</button></div>
+        </div>
+      </div>
+
+      <div class="course-card-ed">
+        <div class="course-thumb-wrap"><img src="logica.png" alt="Logística" onerror="this.closest('.course-thumb-wrap').innerHTML='<div class=\'course-thumb-ed\'>🚚</div>'"></div>
+        <div class="course-body-ed">
+          <div class="course-title-ed">Logística Integral</div>
+          <div class="course-desc-ed">Redes logísticas, transporte, cross-docking, última milla y performance de supply chain.</div>
+          <div class="course-meta-ed"><span class="course-tag">36h</span><span class="course-tag">Online</span></div>
+          <div class="course-btns"><button class="btn-card">Más info</button><button class="btn-card-ghost">Contactar</button></div>
+        </div>
+      </div>
+
+      <div class="course-card-ed">
+        <div class="course-thumb-wrap"><img src="gestion.png" alt="Gestión de Proyectos" onerror="this.closest('.course-thumb-wrap').innerHTML='<div class=\'course-thumb-ed\'>📅</div>'"></div>
+        <div class="course-body-ed">
+          <div class="course-title-ed">Gestión de Proyectos PMI</div>
+          <div class="course-desc-ed">PMBOK, ciclo de vida, alcance, tiempo, costos, riesgos y comunicaciones de proyecto.</div>
+          <div class="course-meta-ed"><span class="course-tag">48h</span><span class="course-tag">Híbrido</span></div>
+          <div class="course-btns"><button class="btn-card">Más info</button><button class="btn-card-ghost">Contactar</button></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ MODALS ═══════════════ -->
+<div class="modal-bg" id="modal-practica">
+  <div class="modal-box">
+    <button class="modal-close-btn" onclick="document.getElementById('modal-practica').classList.remove('open')">✕</button>
+    <div class="modal-eyebrow">Formulario</div>
+    <div class="modal-title">Publicar Práctica Preprofesional</div>
+    <div class="modal-form">
+      <div class="modal-form-grid">
+        <div class="form-field"><label>Empresa</label><input placeholder="Nombre de la empresa"></div>
+        <div class="form-field"><label>Cargo</label><input placeholder="Practicante de..."></div>
+      </div>
+      <div class="form-field"><label>Descripción</label><textarea placeholder="Funciones y responsabilidades..."></textarea></div>
+      <div class="form-field"><label>Requisitos</label><textarea placeholder="Ciclo, conocimientos, habilidades..." style="min-height:80px;"></textarea></div>
+      <div class="modal-form-grid">
+        <div class="form-field"><label>Ubicación</label><input placeholder="Ciudad, región"></div>
+        <div class="form-field"><label>Modalidad</label><select class="filter-select" style="width:100%;border-radius:4px;border-bottom:1px solid rgba(255,255,255,0.12);background:none;padding:12px 0;"><option>Presencial</option><option>Remoto</option><option>Híbrido</option></select></div>
+      </div>
+      <div class="form-field"><label>Subvención (S/)</label><input type="number" placeholder="Ej. 930"></div>
+      <button class="btn-submit" style="width:100%;justify-content:center;">Publicar práctica<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-empleo">
+  <div class="modal-box">
+    <button class="modal-close-btn" onclick="document.getElementById('modal-empleo').classList.remove('open')">✕</button>
+    <div class="modal-eyebrow">Formulario</div>
+    <div class="modal-title">Publicar Oferta Laboral</div>
+    <div class="modal-form">
+      <div class="modal-form-grid">
+        <div class="form-field"><label>Empresa</label><input placeholder="Nombre de la empresa"></div>
+        <div class="form-field"><label>Cargo</label><input placeholder="Título del puesto"></div>
+      </div>
+      <div class="form-field"><label>Descripción</label><textarea placeholder="Funciones y responsabilidades..."></textarea></div>
+      <div class="form-field"><label>Requisitos</label><textarea placeholder="Experiencia, estudios, habilidades..." style="min-height:80px;"></textarea></div>
+      <div class="modal-form-grid">
+        <div class="form-field"><label>Salario (S/)</label><input type="number" placeholder="Ej. 3500"></div>
+        <div class="form-field"><label>Ubicación</label><input placeholder="Ciudad, región"></div>
+      </div>
+      <button class="btn-submit" style="width:100%;justify-content:center;">Publicar empleo<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-cv">
+  <div class="modal-box">
+    <button class="modal-close-btn" onclick="document.getElementById('modal-cv').classList.remove('open')">✕</button>
+    <div class="modal-eyebrow">Formulario</div>
+    <div class="modal-title">Registrar Currículum</div>
+    <div class="modal-form">
+      <div class="modal-form-grid">
+        <div class="form-field"><label>Nombre completo</label><input placeholder="Tu nombre y apellidos"></div>
+        <div class="form-field"><label>Profesión</label><input placeholder="Ej. Ingeniero Industrial"></div>
+      </div>
+      <div class="modal-form-grid">
+        <div class="form-field"><label>Especialidad</label><input placeholder="Ej. Lean Manufacturing"></div>
+        <div class="form-field"><label>Correo</label><input type="email" placeholder="correo@ejemplo.com"></div>
+      </div>
+      <div class="modal-form-grid">
+        <div class="form-field"><label>Teléfono</label><input placeholder="+51 9__ ___ ___"></div>
+        <div class="form-field"><label>Años de experiencia</label><select class="filter-select" style="width:100%;border-radius:4px;border-bottom:1px solid rgba(255,255,255,0.12);background:none;padding:12px 0;"><option>Recién egresado</option><option>1–2 años</option><option>2–5 años</option><option>5+ años</option></select></div>
+      </div>
+      <div class="form-field"><label>Resumen profesional</label><textarea placeholder="Describe tu perfil y fortalezas..."></textarea></div>
+      <div class="form-field"><label>Experiencia laboral</label><textarea placeholder="Empresa · Cargo · Período" style="min-height:80px;"></textarea></div>
+      <div class="modal-form-grid">
+        <div class="form-field"><label>Subir CV (PDF)</label><input type="file" accept=".pdf" style="padding:10px 0;font-size:12px;color:rgba(255,255,255,0.4);"></div>
+        <div class="form-field"><label>Fotografía</label><input type="file" accept="image/*" style="padding:10px 0;font-size:12px;color:rgba(255,255,255,0.4);"></div>
+      </div>
+      <button class="btn-submit" style="width:100%;justify-content:center;">Guardar perfil<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SCRIPTS ═══════════════ -->
+<script>
+/* LOADER */
+(function() {
+  const bar = document.getElementById('loader-bar');
+  const pct = document.getElementById('loader-pct');
+  let p = 0;
+  const iv = setInterval(() => {
+    p += Math.random() * 18;
+    if (p >= 100) { p = 100; clearInterval(iv); }
+    bar.style.width = p + '%';
+    pct.textContent = Math.floor(p) + '%';
+    if (p === 100) {
+      setTimeout(() => {
+        const loader = document.getElementById('loader');
+        loader.style.transition = 'opacity 0.8s ease';
+        loader.style.opacity = '0';
+        setTimeout(() => { loader.style.display = 'none'; initGSAP(); }, 800);
+      }, 300);
+    }
+  }, 80);
+})();
+
+/* CURSOR */
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+(function animCursor() {
+  rx += (mx - rx) * 0.18;
+  ry += (my - ry) * 0.18;
+  if (cursor) cursor.style.cssText = `left:${mx}px;top:${my}px;`;
+  if (ring) ring.style.cssText = `left:${rx}px;top:${ry}px;`;
+  requestAnimationFrame(animCursor);
+})();
+document.querySelectorAll('button, a, [onclick]').forEach(el => {
+  el.addEventListener('mouseenter', () => { if(ring) { ring.style.width='60px'; ring.style.height='60px'; ring.style.borderColor='rgba(232,93,0,0.5)'; }});
+  el.addEventListener('mouseleave', () => { if(ring) { ring.style.width='36px'; ring.style.height='36px'; ring.style.borderColor='rgba(255,255,255,0.25)'; }});
+});
+
+/* HEADER HIDE/SHOW */
+let lastScroll = 0;
+let headerHidden = false;
+window.addEventListener('scroll', () => {
+  const cur = window.scrollY;
+  const header = document.getElementById('header');
+  if (cur > lastScroll + 8 && cur > 120) {
+    if (!headerHidden) { header.classList.add('hidden'); headerHidden = true; }
+  } else if (cur < lastScroll - 4) {
+    if (headerHidden) { header.classList.remove('hidden'); headerHidden = false; }
+  }
+  if (cur > 40) header.classList.add('scrolled');
+  else header.classList.remove('scrolled');
+  lastScroll = cur;
+});
+document.addEventListener('mousemove', e => {
+  if (e.clientY < 80) {
+    const header = document.getElementById('header');
+    header.classList.remove('hidden');
+    headerHidden = false;
+  }
+});
+
+/* DRAWER */
+let drawerOpen = false;
+function toggleDrawer() {
+  drawerOpen = !drawerOpen;
+  document.getElementById('mobile-drawer').classList.toggle('open', drawerOpen);
+  document.getElementById('hamburger').classList.toggle('open', drawerOpen);
+  document.body.style.overflow = drawerOpen ? 'hidden' : '';
+}
+
+/* NAVIGATION */
+function navigateTo(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById('page-' + page);
+  if (target) target.classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+  window.scrollTo(0, 0);
+  if (page === 'home') setTimeout(initCounters, 300);
+}
+
+/* MODALS */
+document.querySelectorAll('.modal-bg').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+/* COUNTERS */
+function animCount(el, target) {
+  const dur = 2000;
+  const start = performance.now();
+  function tick(now) {
+    const t = Math.min((now - start) / dur, 1);
+    const ease = 1 - Math.pow(1 - t, 4);
+    el.textContent = Math.round(ease * target).toLocaleString('es-PE');
+    if (t < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+function initCounters() {
+  const pairs = [['sc1', 240], ['sc2', 1850], ['sc3', 380], ['sc4', 48]];
+  pairs.forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el) {
+      const obs = new IntersectionObserver(entries => {
+        if (entries[0].isIntersecting && !el.dataset.counted) {
+          el.dataset.counted = '1';
+          animCount(el, val);
+        }
+      }, { threshold: 0.5 });
+      obs.observe(el);
+    }
+  });
+}
+initCounters();
+
+/* GSAP */
+function initGSAP() {
+  if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
+  gsap.registerPlugin(ScrollTrigger);
+
+  gsap.to('#hero-video-wrap', {
+    scale: 0.88, filter: 'blur(4px)', ease: 'none',
+    scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true }
+  });
+  gsap.to('#hero-content', {
+    y: -60, opacity: 0, ease: 'none',
+    scrollTrigger: { trigger: '.hero', start: '20% top', end: 'bottom top', scrub: true }
+  });
+  gsap.from('.statement-text', {
+    y: 50, opacity: 0, duration: 1.2, ease: 'power3.out',
+    scrollTrigger: { trigger: '.statement-text', start: 'top 80%' }
+  });
+  gsap.from('.statement-pillar', {
+    y: 30, opacity: 0, duration: 0.9, stagger: 0.15, ease: 'power3.out',
+    scrollTrigger: { trigger: '.statement-body', start: 'top 80%' }
+  });
+  gsap.from('#story-1-text', {
+    x: -50, opacity: 0, duration: 1.1, ease: 'power3.out',
+    scrollTrigger: { trigger: '.story-block-1', start: 'top 70%' }
+  });
+  gsap.from('#story-2-text', {
+    x: 50, opacity: 0, duration: 1.1, ease: 'power3.out',
+    scrollTrigger: { trigger: '.story-block-2', start: 'top 70%' }
+  });
+  gsap.to('#story-2-img img', {
+    y: -50, ease: 'none',
+    scrollTrigger: { trigger: '.story-block-2', start: 'top bottom', end: 'bottom top', scrub: true }
+  });
+  gsap.from('#story-3-text', {
+    y: 40, opacity: 0, duration: 1, ease: 'power3.out',
+    scrollTrigger: { trigger: '.story-block-3', start: 'top 60%' }
+  });
+  gsap.from('#areas-title', {
+    y: 40, opacity: 0, duration: 1, ease: 'power3.out',
+    scrollTrigger: { trigger: '#areas-title', start: 'top 80%' }
+  });
+  gsap.from('.area-item', {
+    y: 24, opacity: 0, duration: 0.7, stagger: 0.08, ease: 'power3.out',
+    scrollTrigger: { trigger: '.areas-list', start: 'top 80%' }
+  });
+  gsap.from('#vc1', {
+    x: -40, opacity: 0, duration: 1, ease: 'power3.out',
+    scrollTrigger: { trigger: '#vc1', start: 'top 75%' }
+  });
+  gsap.from('#vc2', {
+    x: 40, opacity: 0, duration: 1, ease: 'power3.out',
+    scrollTrigger: { trigger: '#vc2', start: 'top 75%' }
+  });
+  gsap.from('.stats-item', {
+    y: 30, opacity: 0, duration: 0.9, stagger: 0.12, ease: 'power3.out',
+    scrollTrigger: { trigger: '.stats-bar', start: 'top 80%' }
+  });
+  gsap.from('.contact-left', {
+    x: -40, opacity: 0, duration: 1.1, ease: 'power3.out',
+    scrollTrigger: { trigger: '.contact-section', start: 'top 75%' }
+  });
+  gsap.from('.contact-form', {
+    x: 40, opacity: 0, duration: 1.1, ease: 'power3.out',
+    scrollTrigger: { trigger: '.contact-section', start: 'top 75%' }
+  });
+}
+</script>
+</body>
+</html>
